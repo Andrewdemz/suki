@@ -497,8 +497,7 @@ impl Api {
         for (index, photo) in photos.into_iter().enumerate() {
             form = form.part(
                 "photo",
-                reqwest::multipart::Part::bytes(photo)
-                    .file_name(format!("reference-{index}.jpg")),
+                reqwest::multipart::Part::bytes(photo).file_name(format!("reference-{index}.jpg")),
             );
         }
         Self::execute(
