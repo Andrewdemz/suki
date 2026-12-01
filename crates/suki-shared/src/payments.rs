@@ -83,7 +83,6 @@ pub struct VendorSettlement {
     pub recorded_at: i64,
 }
 
-
 #[cfg(test)]
 mod payment_summary_tests {
     use super::*;
