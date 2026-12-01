@@ -11,6 +11,7 @@ pub struct R2 {
     client: Client,
     bucket: String,
     public_url: String,
+    private_bucket: Option<String>,
 }
 
 impl R2 {
@@ -75,7 +76,20 @@ impl R2 {
         {
             return Err("R2 endpoint must use HTTPS except for loopback testing".into());
         }
-        Self::new(&endpoint, &bucket, &public, &access, &secret).map(Some)
+        let private_bucket = match std::env::var("R2_PRIVATE_BUCKET_NAME") {
+            Ok(name)
+                if !name.is_empty()
+                    && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.') =>
+            {
+                Some(name)
+            }
+            Ok(_) => return Err("Invalid R2_PRIVATE_BUCKET_NAME".into()),
+            Err(std::env::VarError::NotPresent) => None,
+            Err(error) => return Err(error.into()),
+        };
+        let mut storage = Self::new(&endpoint, &bucket, &public, &access, &secret)?;
+        storage.private_bucket = private_bucket;
+        Ok(Some(storage))
     }
 
     pub fn new(
@@ -109,7 +123,41 @@ impl R2 {
             client: Client::from_conf(config),
             bucket: bucket.to_owned(),
             public_url: public.as_str().trim_end_matches('/').to_owned(),
+            private_bucket: None,
         })
+    }
+
+    pub fn has_private_bucket(&self) -> bool {
+        self.private_bucket.is_some()
+    }
+
+    pub async fn put_private(&self, key: &str, data: Vec<u8>) -> Result<()> {
+        let bucket = self.private_bucket.as_deref().ok_or(ApiError(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Private photo storage is not configured".into(),
+        ))?;
+        self.client
+            .put_object()
+            .bucket(bucket)
+            .key(key)
+            .content_type("image/jpeg")
+            .cache_control("private, no-store")
+            .body(ByteStream::from(data))
+            .send()
+            .await
+            .map_err(|error| {
+                tracing::error!(error = %error, "Private R2 upload failed");
+                ApiError(StatusCode::BAD_GATEWAY, "Private image storage unavailable".into())
+            })?;
+        Ok(())
+    }
+
+    pub async fn get_private(&self, key: &str) -> Result<Vec<u8>> {
+        let bucket = self.private_bucket.as_deref().ok_or(ApiError(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Private photo storage is not configured".into(),
+        ))?;
+        self.get_from_bucket(bucket, key).await
     }
 
     pub async fn put(&self, key: &str, data: Vec<u8>) -> Result<String> {
@@ -129,10 +177,14 @@ impl R2 {
     }
 
     pub async fn get(&self, key: &str) -> Result<Vec<u8>> {
+        self.get_from_bucket(&self.bucket, key).await
+    }
+
+    async fn get_from_bucket(&self, bucket: &str, key: &str) -> Result<Vec<u8>> {
         let object = self
             .client
             .get_object()
-            .bucket(&self.bucket)
+            .bucket(bucket)
             .key(key)
             .send()
             .await
