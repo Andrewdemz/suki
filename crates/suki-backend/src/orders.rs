@@ -8,7 +8,7 @@ pub use suki_shared::orders::{
 use suki_shared::{
     delivery::{grams_rounded_up, line_weight_milligrams},
     orders::{CheckoutResult, OrderDetail, PurchaseResult, Reconciliation},
-    payments::{PaymentMethod, VendorSettlement},
+    payments::{PaymentMethod, PaymentSummary, VendorSettlement},
     snapshots::{SnapshotItem, SnapshotPayload, delivery_breakdown},
 };
 #[derive(sqlx::FromRow)]
@@ -156,11 +156,12 @@ pub async fn detail(
         .bind(&oid)
         .fetch_all(&s.db)
         .await?;
-    let payments: Vec<crate::payments::Payment> =
-        sqlx::query_as("SELECT * FROM payments WHERE order_id=? ORDER BY created_at")
-            .bind(&oid)
-            .fetch_all(&s.db)
-            .await?;
+    let payments: Vec<PaymentSummary> = sqlx::query_as(
+        "SELECT id,order_id,claimed_amount_centavos,received_amount_centavos,status,created_at,verified_at FROM payments WHERE order_id=? ORDER BY created_at",
+    )
+    .bind(&oid)
+    .fetch_all(&s.db)
+    .await?;
     let refunds: Vec<(String, i64, String)> =
         sqlx::query_as("SELECT id,amount_centavos,status FROM refunds WHERE order_id=?")
             .bind(&oid)
