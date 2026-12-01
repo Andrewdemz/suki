@@ -1,0 +1,16 @@
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+suki_audit = "9y9LBLNuQ9kjCaLEkQqAx8RUFvYDHWwzMTDU3nde4J4H"
+
+[programs.devnet]
+suki_audit = "9y9LBLNuQ9kjCaLEkQqAx8RUFvYDHWwzMTDU3nde4J4H"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn mocha -t 1000000 tests/**/*.ts"
