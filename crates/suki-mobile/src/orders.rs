@@ -601,7 +601,7 @@ fn Payment(data: OrderDetail, path: String, mut detail: Signal<Option<OrderDetai
             h2 { if data.order.is_cod() { "Cash on delivery" } else { "GCash payment" } }
             p { "Payment status: {label(&data.order.payment_status)}" }
             for payment in data.payments.iter() {
-                div { class: "line", key: "{payment.id}", span { "{payment.reference} · {label(&payment.status)}" } strong { "{peso(payment.claimed_amount_centavos)}" } }
+                div { class: "line", key: "{payment.id}", span { "Payment · {label(&payment.status)}" } strong { "{peso(payment.claimed_amount_centavos)}" } }
             }
             for (id, amount, status) in data.refunds.iter() {
                 div { class: "line", key: "{id}", span { "Refund · {label(status)}" } strong { "{peso(*amount)}" } }
