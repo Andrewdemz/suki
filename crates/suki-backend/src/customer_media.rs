@@ -52,6 +52,7 @@ pub async fn create_product_request(
     mut multipart: Multipart,
 ) -> Result<Json<Value>> {
     u.require(&["customer"])?;
+    let storage = private_storage(&s)?;
     let mut description = None;
     let mut photos = Vec::new();
     while let Some(field) = multipart.next_field().await
@@ -73,7 +74,6 @@ pub async fn create_product_request(
         return Err(ApiError::bad("Attach at least one reference photo"));
     }
     let description = description.ok_or(ApiError::bad("A product description is required"))?;
-    let storage = private_storage(&s)?;
     let request_id = id();
     let created_at = now();
     let mut objects = Vec::with_capacity(photos.len());
@@ -157,11 +157,6 @@ pub async fn upload_order_evidence(
     if order.customer_id != u.id {
         return Err(ApiError::forbidden());
     }
-    let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM order_evidence WHERE order_id=?")
-        .bind(&order_id).fetch_one(&s.db).await?;
-    if existing >= MAX_ORDER_EVIDENCE {
-        return Err(ApiError::bad("This order already has the maximum of five evidence photos"));
-    }
     let mut caption = String::new();
     let mut photo = None;
     while let Some(field) = multipart.next_field().await
@@ -180,9 +175,16 @@ pub async fn upload_order_evidence(
     let photo = photo.ok_or(ApiError::bad("Select an order evidence photo"))?;
     let evidence_id = id();
     let key = format!("private/order-evidence/{order_id}/{evidence_id}.jpg");
-    private_storage(&s)?.put_private(&key, photo).await?;
     let created_at = now();
     let mut tx = s.db.begin().await?;
+    sqlx::query("SELECT id FROM orders WHERE id=? FOR UPDATE")
+        .bind(&order_id).fetch_one(&mut *tx).await?;
+    let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM order_evidence WHERE order_id=?")
+        .bind(&order_id).fetch_one(&mut *tx).await?;
+    if existing >= MAX_ORDER_EVIDENCE {
+        return Err(ApiError::bad("This order already has the maximum of five evidence photos"));
+    }
+    private_storage(&s)?.put_private(&key, photo).await?;
     sqlx::query("INSERT INTO order_evidence(id,order_id,uploader_id,object_key,caption,created_at) VALUES(?,?,?,?,?,?)")
         .bind(&evidence_id).bind(&order_id).bind(&u.id).bind(&key).bind(&caption).bind(created_at)
         .execute(&mut *tx).await?;
