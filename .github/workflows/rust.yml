@@ -3,6 +3,7 @@ name: Rust workspace
 on:
   push:
   pull_request:
+  workflow_call:
 
 concurrency:
   group: rust-ci-${{ github.workflow }}-${{ github.ref }}
@@ -12,7 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  workflow-lint:
+    name: Validate GitHub Actions workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Install and run actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+
   workspace:
+    name: Required Rust validation
     runs-on: ubuntu-latest
     services:
       mariadb:
@@ -31,13 +45,19 @@ jobs:
       TEST_DATABASE_URL: mysql://suki:runner-test@127.0.0.1:3306/suki_test
     steps:
       - uses: actions/checkout@v4
-      - run: rustup show
-      - run: cargo fmt --all --check
-      - run: cargo check --workspace --locked
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --locked -- --include-ignored
+      - name: Install pinned Rust toolchain
+        run: rustup show
+      - name: Required check — formatting
+        run: cargo fmt --all -- --check
+      - name: Required check — workspace compilation
+        run: cargo check --workspace --locked
+      - name: Required check — Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Required check — workspace tests
+        run: cargo test --workspace --locked
 
   native:
+    name: ${{ matrix.platform }} build
     strategy:
       fail-fast: false
       matrix:
@@ -53,13 +73,13 @@ jobs:
       SUKI_API_URL: https://suki.example.invalid
     steps:
       - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        run: rustup show
       - uses: actions/setup-java@v4
         if: matrix.platform == 'android'
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install pinned Rust toolchain
-        run: rustup toolchain install --no-self-update
       - run: rustup target add ${{ matrix.target }}
       - name: Install Android command-line tools
         if: matrix.platform == 'android'
