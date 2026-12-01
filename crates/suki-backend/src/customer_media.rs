@@ -318,17 +318,13 @@ pub async fn order_evidence_photo(
     Path((order_id, evidence_id)): Path<(String, String)>,
 ) -> Result<impl IntoResponse> {
     orders::access(&s, &u, &order_id).await?;
-    let key: String = sqlx::query_scalar(
-        "SELECT object_key FROM order_evidence WHERE id=? AND order_id=?",
-    )
-    .bind(&evidence_id)
-    .bind(&order_id)
-    .fetch_optional(&s.db)
-    .await?
-    .ok_or(ApiError(
-        StatusCode::NOT_FOUND,
-        "Photo not found".into(),
-    ))?;
+    let key: String =
+        sqlx::query_scalar("SELECT object_key FROM order_evidence WHERE id=? AND order_id=?")
+            .bind(&evidence_id)
+            .bind(&order_id)
+            .fetch_optional(&s.db)
+            .await?
+            .ok_or(ApiError(StatusCode::NOT_FOUND, "Photo not found".into()))?;
     let bytes = private_storage(&s)?.get_private(&key).await?;
     Ok(([(header::CONTENT_TYPE, "image/jpeg")], bytes))
 }
