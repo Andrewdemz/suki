@@ -3,7 +3,7 @@ use crate::{
     api::{Live, delay},
     now,
 };
-use dioxus::prelude::*;
+use dioxus::{html::FileData, prelude::*};
 use futures_util::{FutureExt, StreamExt};
 use reqwest::Method;
 use suki_shared::{
