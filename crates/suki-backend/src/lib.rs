@@ -329,8 +329,14 @@ pub fn router(s: App) -> Router {
                 .route("/api/upload/products/{id}", post(media::upload_product))
                 .route("/api/vendor/goods", post(media::create))
                 .route("/api/vendor/goods/{id}", put(media::edit))
-                .route("/api/customer/product-requests", post(customer_media::create_product_request))
-                .route("/api/orders/{order_id}/evidence", post(customer_media::upload_order_evidence))
+                .route(
+                    "/api/customer/product-requests",
+                    post(customer_media::create_product_request),
+                )
+                .route(
+                    "/api/orders/{order_id}/evidence",
+                    post(customer_media::upload_order_evidence),
+                )
                 .layer(DefaultBodyLimit::max(
                     (suki_shared::catalog::MAX_PHOTO_BYTES * 3) + 32 * 1024,
                 ))
