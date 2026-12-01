@@ -488,22 +488,27 @@ impl Api {
         description: String,
         photos: Vec<Vec<u8>>,
     ) -> Result<serde_json::Value, Failure> {
-        let url = self.origin.join("/api/customer/product-requests")
+        let url = self
+            .origin
+            .join("/api/customer/product-requests")
             .map_err(|_| unavailable())?;
         self.get::<SessionAccount>("/auth/me").await?;
         let mut form = reqwest::multipart::Form::new().text("description", description);
         for (index, photo) in photos.into_iter().enumerate() {
             form = form.part(
                 "photo",
-                reqwest::multipart::Part::bytes(photo).file_name(format!("reference-{index}.jpg")),
+                reqwest::multipart::Part::bytes(photo)
+                    .file_name(format!("reference-{index}.jpg")),
             );
         }
         Self::execute(
-            self.client.post(url)
+            self.client
+                .post(url)
                 .header("X-Suki-Request", "1")
                 .timeout(std::time::Duration::from_secs(45))
                 .multipart(form),
-        ).await
+        )
+        .await
     }
 
     pub async fn upload_order_evidence(
@@ -512,18 +517,29 @@ impl Api {
         caption: String,
         photo: Vec<u8>,
     ) -> Result<serde_json::Value, Failure> {
-        let url = self.origin.join(&format!("/api/orders/{order_id}/evidence"))
+        let order_id = uuid::Uuid::parse_str(order_id).map_err(|_| Failure {
+            status: Some(400),
+            message: "Invalid order ID".into(),
+        })?;
+        let url = self
+            .origin
+            .join(&format!("/api/orders/{order_id}/evidence"))
             .map_err(|_| unavailable())?;
         self.get::<SessionAccount>("/auth/me").await?;
         let form = reqwest::multipart::Form::new()
             .text("caption", caption)
-            .part("photo", reqwest::multipart::Part::bytes(photo).file_name("order-evidence.jpg"));
+            .part(
+                "photo",
+                reqwest::multipart::Part::bytes(photo).file_name("order-evidence.jpg"),
+            );
         Self::execute(
-            self.client.post(url)
+            self.client
+                .post(url)
                 .header("X-Suki-Request", "1")
                 .timeout(std::time::Duration::from_secs(30))
                 .multipart(form),
-        ).await
+        )
+        .await
     }
 
     pub async fn upload_avatar(
