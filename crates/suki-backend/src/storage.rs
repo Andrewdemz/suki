@@ -30,7 +30,9 @@ impl R2 {
             .all(|v| matches!(v, Err(std::env::VarError::NotPresent)))
         {
             if private_requested {
-                return Err("R2_PRIVATE_BUCKET_NAME requires complete base R2 configuration".into());
+                return Err(
+                    "R2_PRIVATE_BUCKET_NAME requires complete base R2 configuration".into(),
+                );
             }
             return Ok(None);
         }
@@ -83,7 +85,9 @@ impl R2 {
         let private_bucket = match std::env::var("R2_PRIVATE_BUCKET_NAME") {
             Ok(name)
                 if !name.is_empty()
-                    && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.') =>
+                    && name.chars().all(|c| {
+                        c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.'
+                    }) =>
             {
                 Some(name)
             }
@@ -154,7 +158,10 @@ impl R2 {
             .await
             .map_err(|error| {
                 tracing::error!(error = %error, "Private R2 upload failed");
-                ApiError(StatusCode::BAD_GATEWAY, "Private image storage unavailable".into())
+                ApiError(
+                    StatusCode::BAD_GATEWAY,
+                    "Private image storage unavailable".into(),
+                )
             })?;
         Ok(())
     }
