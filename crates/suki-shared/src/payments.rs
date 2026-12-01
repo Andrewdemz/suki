@@ -82,3 +82,29 @@ pub struct VendorSettlement {
     pub reference: String,
     pub recorded_at: i64,
 }
+
+
+#[cfg(test)]
+mod payment_summary_tests {
+    use super::*;
+
+    #[test]
+    fn payment_summary_never_serializes_private_reference_fields() {
+        let summary = PaymentSummary {
+            id: "payment-1".into(),
+            order_id: "order-1".into(),
+            claimed_amount_centavos: 25_000,
+            received_amount_centavos: Some(25_000),
+            status: "verified".into(),
+            created_at: 1,
+            verified_at: Some(2),
+        };
+        let value = serde_json::to_value(summary).expect("payment summary serializes");
+        let object = value.as_object().expect("payment summary is an object");
+
+        for private_field in ["reference", "reference_hash", "verified_by"] {
+            assert!(!object.contains_key(private_field));
+        }
+        assert_eq!(value["status"], "verified");
+    }
+}
