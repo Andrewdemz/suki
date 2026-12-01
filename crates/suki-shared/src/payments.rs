@@ -16,6 +16,19 @@ pub struct Payment {
     pub verified_at: Option<i64>,
 }
 
+/// Safe payment fields for order-detail responses. Never exposes customer references or verifier identity.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
+pub struct PaymentSummary {
+    pub id: String,
+    pub order_id: String,
+    pub claimed_amount_centavos: i64,
+    pub received_amount_centavos: Option<i64>,
+    pub status: String,
+    pub created_at: i64,
+    pub verified_at: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Evidence {
