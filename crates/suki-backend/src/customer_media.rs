@@ -220,6 +220,7 @@ pub async fn upload_order_evidence(
     let storage = private_storage(&s)?;
 
     let mut caption = String::new();
+    let mut caption_seen = false;
     let mut photo = None;
     while let Some(field) = multipart
         .next_field()
@@ -228,7 +229,8 @@ pub async fn upload_order_evidence(
     {
         let field_name = field.name().map(str::to_owned);
         match field_name.as_deref() {
-            Some("caption") if caption.is_empty() => {
+            Some("caption") if !caption_seen => {
+                caption_seen = true;
                 let value = field
                     .text()
                     .await
