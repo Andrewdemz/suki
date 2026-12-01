@@ -251,6 +251,9 @@ pub fn OrderScreen(id: String) -> Element {
                 CheckoutReceipt { snapshot: snapshot.clone(), order_id: data.order.id.clone(), payment_status: data.order.payment_status.clone() }
             }
             Payment { data: data.clone(), path: path.clone(), detail }
+            if user.as_ref().is_some_and(|account| account.has_role(Role::Customer)) {
+                OrderEvidenceUpload { order_id: data.order.id.clone() }
+            }
             if let Some(account) = user.clone().filter(|u| u.has_role(Role::Admin) || u.has_role(Role::Rider)) {
                 crate::staff::StaffOrder { data: data.clone(), account, detail }
             }
@@ -303,6 +306,83 @@ pub fn OrderScreen(id: String) -> Element {
             Chat { path, messages }
         } else if (problem)().is_empty() {
             p { "Loading order…" }
+        }
+    }
+}
+
+#[component]
+fn OrderEvidenceUpload(order_id: String) -> Element {
+    let api = use_context::<Api>();
+    let mut caption = use_signal(String::new);
+    let mut photo = use_signal(|| None::<FileData>);
+    let mut busy = use_signal(|| false);
+    let mut message = use_signal(String::new);
+    rsx! {
+        section { class: "panel",
+            p { class: "eyebrow", "ORDER SUPPORT" }
+            h2 { "Report an order issue" }
+            p { "Attach a photo if an item is missing, damaged, or incorrect. Only authorized order participants and administrators can view this evidence." }
+            form { onsubmit: move |event| {
+                event.prevent_default();
+                if busy() { return; }
+                let Some(selected) = photo() else {
+                    message.set("Select a photo first.".into());
+                    return;
+                };
+                let caption = caption().trim().to_owned();
+                if caption.len() > 500 {
+                    message.set("Description must be no longer than 500 characters.".into());
+                    return;
+                }
+                busy.set(true);
+                message.set("Uploading evidence…".into());
+                let api = api.clone();
+                let order_id = order_id.clone();
+                spawn(async move {
+                    let result = match selected.read_bytes().await {
+                        Ok(bytes) if !bytes.is_empty() && bytes.len() <= suki_shared::catalog::MAX_PHOTO_BYTES =>
+                            api.upload_order_evidence(&order_id, caption, bytes.to_vec()).await,
+                        Ok(_) => {
+                            message.set("Photo must be no larger than 5 MiB.".into());
+                            busy.set(false);
+                            return;
+                        }
+                        Err(_) => {
+                            message.set("Could not read the selected photo.".into());
+                            busy.set(false);
+                            return;
+                        }
+                    };
+                    match result {
+                        Ok(_) => {
+                            caption.set(String::new());
+                            photo.set(None);
+                            message.set("Order evidence uploaded.".into());
+                        }
+                        Err(error) => message.set(error.to_string()),
+                    }
+                    busy.set(false);
+                });
+            },
+                label { "What happened? (optional)"
+                    textarea { maxlength: "500", value: "{caption}", oninput: move |event| caption.set(event.value()) }
+                }
+                label { "Evidence photo"
+                    input { r#type: "file", accept: "image/jpeg,image/png,image/webp", onchange: move |event| {
+                        let selected = event.files().into_iter().next();
+                        if selected.as_ref().is_some_and(|file| file.size() > suki_shared::catalog::MAX_PHOTO_BYTES as u64) {
+                            photo.set(None);
+                            message.set("Photo exceeds 5 MiB.".into());
+                        } else {
+                            photo.set(selected);
+                            message.set(String::new());
+                        }
+                    } }
+                }
+                if let Some(file) = photo() { p { "Selected: {file.name()}" } }
+                button { class: "primary", disabled: busy(), "Upload order evidence" }
+                p { role: "status", "{message}" }
+            }
         }
     }
 }
