@@ -42,6 +42,7 @@ fn private_storage(s: &App) -> Result<&storage::R2> {
 }
 
 async fn read_photo(field: axum::extract::multipart::Field<'_>) -> Result<Vec<u8>> {
+    let permit = media::UPLOADS.try_acquire().map_err(|_| upload_busy())?;
     let bytes = field
         .bytes()
         .await
@@ -49,7 +50,6 @@ async fn read_photo(field: axum::extract::multipart::Field<'_>) -> Result<Vec<u8
     if bytes.is_empty() || bytes.len() > suki_shared::catalog::MAX_PHOTO_BYTES {
         return Err(ApiError::bad("Photo must be no larger than 5 MiB"));
     }
-    let permit = media::UPLOADS.try_acquire().map_err(|_| upload_busy())?;
     media::sanitize(bytes.to_vec(), permit).await
 }
 
