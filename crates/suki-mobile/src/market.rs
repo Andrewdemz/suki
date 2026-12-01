@@ -129,8 +129,8 @@ fn CustomerProductRequest() -> Element {
                     message.set("Choose one to three photos.".into());
                     return;
                 }
-                let description = description().trim().to_owned();
-                if description.len() < 5 || description.len() > 1000 {
+                let description_text = description().trim().to_owned();
+                if description_text.len() < 5 || description_text.len() > 1000 {
                     message.set("Description must be 5–1000 characters.".into());
                     return;
                 }
@@ -153,7 +153,7 @@ fn CustomerProductRequest() -> Element {
                             }
                         }
                     }
-                    match api.upload_customer_product_request(description, uploads).await {
+                    match api.upload_customer_product_request(description_text, uploads).await {
                         Ok(_) => {
                             description.set(String::new());
                             photos.set(Vec::new());
