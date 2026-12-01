@@ -224,6 +224,7 @@ pub async fn upload_order_evidence(
     if order.customer_id != u.id {
         return Err(ApiError::forbidden());
     }
+    let storage = private_storage(&s)?;
 
     let mut caption = String::new();
     let mut photo = None;
@@ -266,7 +267,7 @@ pub async fn upload_order_evidence(
         ));
     }
 
-    private_storage(&s)?.put_private(&key, photo).await?;
+    storage.put_private(&key, photo).await?;
     sqlx::query(
         "INSERT INTO order_evidence(id,order_id,uploader_id,object_key,caption,created_at) VALUES(?,?,?,?,?,?)",
     )
