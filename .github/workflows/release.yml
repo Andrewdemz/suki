@@ -18,7 +18,12 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  validate:
+    name: Run required CI before release
+    uses: ./.github/workflows/rust.yml
+
   publish:
+    needs: validate
     name: Build and publish backend image
     runs-on: ubuntu-latest
     steps:
