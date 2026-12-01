@@ -226,10 +226,22 @@ pub fn router(s: App) -> Router {
         .route("/api/orders", get(orders::list).post(orders::create))
         .route("/api/orders/checkout", post(orders::create))
         .route("/api/orders/{id}/receipt", get(snapshots::get))
-        .route("/api/customer/product-requests", get(customer_media::list_product_requests))
-        .route("/api/customer/product-requests/{request_id}/photos/{photo_id}", get(customer_media::product_request_photo))
-        .route("/api/orders/{id}/evidence", get(customer_media::list_order_evidence))
-        .route("/api/orders/{order_id}/evidence/{evidence_id}", get(customer_media::order_evidence_photo))
+        .route(
+            "/api/customer/product-requests",
+            get(customer_media::list_product_requests),
+        )
+        .route(
+            "/api/customer/product-requests/{request_id}/photos/{photo_id}",
+            get(customer_media::product_request_photo),
+        )
+        .route(
+            "/api/orders/{id}/evidence",
+            get(customer_media::list_order_evidence),
+        )
+        .route(
+            "/api/orders/{order_id}/evidence/{evidence_id}",
+            get(customer_media::order_evidence_photo),
+        )
         .route("/api/orders/{id}", get(orders::detail))
         .route("/api/orders/{id}/status", patch(orders::transition))
         .route("/api/orders/{id}/assign", put(orders::assign))
