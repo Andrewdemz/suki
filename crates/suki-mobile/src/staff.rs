@@ -300,7 +300,6 @@ fn ManageUser(account: Account, onsaved: EventHandler<()>) -> Element {
     }
 }
 
-
 #[component]
 fn StaffPayments(order_id: String, onsaved: EventHandler<()>) -> Element {
     let api = use_context::<Api>();
