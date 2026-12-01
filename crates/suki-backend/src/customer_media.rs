@@ -6,6 +6,7 @@ use axum::{
 use serde::Serialize;
 
 const MAX_REQUEST_PHOTOS: usize = 3;
+const MAX_ORDER_EVIDENCE: i64 = 5;
 
 #[derive(Serialize)]
 pub struct ProductRequest {
@@ -155,6 +156,11 @@ pub async fn upload_order_evidence(
     let order = orders::access(&s, &u, &order_id).await?;
     if order.customer_id != u.id {
         return Err(ApiError::forbidden());
+    }
+    let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM order_evidence WHERE order_id=?")
+        .bind(&order_id).fetch_one(&s.db).await?;
+    if existing >= MAX_ORDER_EVIDENCE {
+        return Err(ApiError::bad("This order already has the maximum of five evidence photos"));
     }
     let mut caption = String::new();
     let mut photo = None;
