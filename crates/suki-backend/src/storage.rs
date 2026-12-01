@@ -24,10 +24,14 @@ impl R2 {
             "R2_PUBLIC_DOMAIN",
         ]
         .map(std::env::var);
+        let private_requested = std::env::var_os("R2_PRIVATE_BUCKET_NAME").is_some();
         if values
             .iter()
             .all(|v| matches!(v, Err(std::env::VarError::NotPresent)))
         {
+            if private_requested {
+                return Err("R2_PRIVATE_BUCKET_NAME requires complete base R2 configuration".into());
+            }
             return Ok(None);
         }
         let [account, access, secret, bucket, public] = values;
@@ -87,6 +91,9 @@ impl R2 {
             Err(std::env::VarError::NotPresent) => None,
             Err(error) => return Err(error.into()),
         };
+        if private_bucket.as_deref() == Some(bucket.as_str()) {
+            return Err("R2_PRIVATE_BUCKET_NAME must be different from R2_BUCKET_NAME".into());
+        }
         let mut storage = Self::new(&endpoint, &bucket, &public, &access, &secret)?;
         storage.private_bucket = private_bucket;
         Ok(Some(storage))
