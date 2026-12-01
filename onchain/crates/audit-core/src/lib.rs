@@ -149,38 +149,28 @@ mod tests {
     }
 
     #[test]
-    fn verifies_every_leaf_for_even_and_odd_batches() {
+    fn verifies_every_leaf_for_even_and_odd_batches() -> Result<(), AuditError> {
         for count in 1..=9 {
             let commitments: Vec<Hash> = (0..count).map(commitment).collect();
-            let root = match merkle_root(&commitments) {
-                Ok(root) => root,
-                Err(error) => panic!("unexpected error: {error:?}"),
-            };
+            let root = merkle_root(&commitments)?;
 
             for (index, item) in commitments.iter().enumerate() {
-                let proof = match merkle_proof(&commitments, index) {
-                    Ok(proof) => proof,
-                    Err(error) => panic!("unexpected error: {error:?}"),
-                };
+                let proof = merkle_proof(&commitments, index)?;
                 assert!(
                     verify_merkle_proof(item, &proof, &root),
                     "proof failed at index {index} in batch of {count}"
                 );
             }
         }
+
+        Ok(())
     }
 
     #[test]
-    fn rejects_wrong_leaf_and_wrong_root() {
+    fn rejects_wrong_leaf_and_wrong_root() -> Result<(), AuditError> {
         let commitments = [commitment(1), commitment(2), commitment(3)];
-        let root = match merkle_root(&commitments) {
-            Ok(root) => root,
-            Err(error) => panic!("unexpected error: {error:?}"),
-        };
-        let proof = match merkle_proof(&commitments, 0) {
-            Ok(proof) => proof,
-            Err(error) => panic!("unexpected error: {error:?}"),
-        };
+        let root = merkle_root(&commitments)?;
+        let proof = merkle_proof(&commitments, 0)?;
 
         assert!(!verify_merkle_proof(&commitment(9), &proof, &root));
         assert!(!verify_merkle_proof(
@@ -188,6 +178,8 @@ mod tests {
             &proof,
             &commitment(8)
         ));
+
+        Ok(())
     }
 
     #[test]
