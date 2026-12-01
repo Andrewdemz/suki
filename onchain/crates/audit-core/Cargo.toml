@@ -1,0 +1,9 @@
+[package]
+name = "suki-audit-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Canonical event commitments and Merkle proofs for Suki audit batches"
+
+[dependencies]
+sha2 = "0.10.9"
