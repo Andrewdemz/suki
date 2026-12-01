@@ -114,6 +114,20 @@ The backend accepts JPEG, PNG and WebP images up to 5 MiB, validates and re-enco
 `POST /api/upload/avatar` updates the authenticated user's avatar; `POST /api/upload/products/{id}` is restricted to the owning vendor. Existing vendor goods forms use R2 too. Both accept multipart `photo`. The server stores object metadata, ownership and R2 URLs in MariaDB and retains old objects so historical same-origin image paths continue to work. New product responses include `image_url`; the current mobile client uses this HTTPS R2 URL directly and falls back to `image` for existing photos. Existing `SUKI_MEDIA_DIR` images remain readable and must still be backed up. R2 uploads and SQL commits are separate operations: a failed database write can leave an unreferenced object, which operators should reconcile before deleting. The configured public domain must resolve to the bucket for direct photo access.
 
 
+
+Customer reference photos and order evidence use `R2_PRIVATE_BUCKET_NAME`, a separate R2 bucket sharing the server-side R2 credentials. Do not enable public access or attach a public custom domain to this bucket. If the variable is absent, customer photo uploads fail closed with HTTP 503; they never fall back to the public bucket. Customer product requests accept a description and up to three reference photos. Customers can view their own requests; administrators can review all requests. Order evidence accepts one photo per upload and up to five per order; only the customer who owns the order, its assigned courier, and administrators can retrieve the evidence through authenticated API routes. Private object keys are stored in MariaDB, not public URLs.
+
+| Method | Path | Access / purpose |
+| --- | --- | --- |
+| POST | `/customer/product-requests` | Customer; multipart `description` and 1–3 `photo` files |
+| GET | `/customer/product-requests` | Customer's own requests; administrators see all |
+| GET | `/customer/product-requests/{request_id}/photos/{photo_id}` | Owning customer or administrator; authenticated private image |
+| POST | `/orders/{order_id}/evidence` | Owning customer; multipart `photo` and optional `caption` |
+| GET | `/orders/{order_id}/evidence` | Authorized order participants and administrators |
+| GET | `/orders/{order_id}/evidence/{evidence_id}` | Authorized order participants and administrators; authenticated private image |
+
+Private bucket uploads are written before their MariaDB metadata transaction. If the database transaction fails, an unreferenced private object may remain and should be reconciled by an operator before deletion. Configure a lifecycle/retention policy only after agreeing on evidence retention and dispute requirements.
+
 Authentication routes allow five requests per minute per socket IP; uploads allow ten requests per minute per authenticated user; courier location updates allow 120 requests per minute per session. The API ignores forwarded IP headers, so configure an ingress limit per client when behind a proxy. Limits are held in each API process and reset on restart; distributed deployments require shared ingress enforcement.
 
 

@@ -76,7 +76,11 @@ pub async fn enforce(State(s): State<App>, mut req: Request, next: Next) -> Resp
     let auth_path = path.starts_with("/api/auth/");
     let upload_path = (path.starts_with("/api/upload/")
         && matches!(method, Method::POST | Method::PUT | Method::PATCH))
-        || (path == "/api/vendor/goods" && method == Method::POST);
+        || (path == "/api/vendor/goods" && method == Method::POST)
+        || (path == "/api/customer/product-requests" && method == Method::POST)
+        || (path.starts_with("/api/orders/")
+            && path.ends_with("/evidence")
+            && method == Method::POST);
     let rider_path = path.starts_with("/api/rider/")
         || (path.starts_with("/api/orders/")
             && path.ends_with("/location")
@@ -100,6 +104,8 @@ pub async fn enforce(State(s): State<App>, mut req: Request, next: Next) -> Resp
                     || path.starts_with("/api/upload/products/")
                 {
                     user.require(&["vendor"])?;
+                } else if path.starts_with("/api/customer/") || path.ends_with("/evidence") {
+                    user.require(&["customer"])?;
                 }
                 s.rate_limits.upload(&user.id)?;
             }

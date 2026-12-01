@@ -1,6 +1,7 @@
 use crate::{Api, Page, State};
-use dioxus::prelude::*;
+use dioxus::{html::FileData, prelude::*};
 use suki_shared::{
+    catalog::MAX_PHOTO_BYTES,
     catalog::{BasketLine, CatalogFilter, Product},
     pricing::{MAX_QUANTITY_MILLI, peso},
 };
@@ -101,6 +102,87 @@ pub fn Market(favorites_only: bool) -> Element {
             }
             div { class: "product-grid",
                 for product in filtered { ProductCard { key: "{product.id}", product } }
+            }
+            if !favorites_only && state.account.read().as_ref().is_some_and(|account| account.has_role(suki_shared::auth::Role::Customer)) {
+                CustomerProductRequest {}
+            }
+        }
+    }
+}
+
+#[component]
+fn CustomerProductRequest() -> Element {
+    let api = use_context::<Api>();
+    let mut description = use_signal(String::new);
+    let mut photos = use_signal(Vec::<FileData>::new);
+    let mut busy = use_signal(|| false);
+    let mut message = use_signal(String::new);
+    rsx! {
+        section { class: "panel",
+            p { class: "eyebrow", "CAN’T FIND IT?" }
+            h2 { "Request a product" }
+            p { "Tell us what you’re looking for and attach up to three reference photos." }
+            form { onsubmit: move |event| {
+                event.prevent_default();
+                if busy() { return; }
+                let selected = photos();
+                if selected.is_empty() || selected.len() > 3 {
+                    message.set("Choose one to three photos.".into());
+                    return;
+                }
+                let description_text = description().trim().to_owned();
+                if description_text.len() < 5 || description_text.len() > 1000 {
+                    message.set("Description must be 5–1000 characters.".into());
+                    return;
+                }
+                busy.set(true);
+                message.set("Preparing your request…".into());
+                let api = api.clone();
+                spawn(async move {
+                    let mut uploads = Vec::with_capacity(selected.len());
+                    for file in selected {
+                        match file.read_bytes().await {
+                            Ok(bytes)
+                                if !bytes.is_empty() && bytes.len() <= MAX_PHOTO_BYTES =>
+                            {
+                                uploads.push(bytes.to_vec());
+                            }
+                            _ => {
+                                message.set("A photo could not be read or exceeds 5 MiB.".into());
+                                busy.set(false);
+                                return;
+                            }
+                        }
+                    }
+                    match api.upload_customer_product_request(description_text, uploads).await {
+                        Ok(_) => {
+                            description.set(String::new());
+                            photos.set(Vec::new());
+                            message.set("Product request submitted.".into());
+                        }
+                        Err(error) => message.set(error.to_string()),
+                    }
+                    busy.set(false);
+                });
+            },
+                label { "What product are you looking for?"
+                    textarea { required: true, maxlength: "1000", value: "{description}", oninput: move |event| description.set(event.value()) }
+                }
+                label { "Reference photos (up to 3)"
+                    input { r#type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true, onchange: move |event| {
+                        let selected = event.files().into_iter().take(4).collect::<Vec<_>>();
+                        if selected.len() > 3 || selected.iter().any(|file| file.size() > MAX_PHOTO_BYTES as u64) {
+                            photos.set(Vec::new());
+                            message.set("Choose up to three photos, each no larger than 5 MiB.".into());
+                        } else {
+                            photos.set(selected);
+                            message.set(String::new());
+                        }
+                    } }
+                }
+                if !photos().is_empty() { p { "{photos().len()} photo(s) selected" } }
+                button { class: "primary", disabled: busy(), "Submit product request" }
+                p { role: "status", "{message}" }
             }
         }
     }

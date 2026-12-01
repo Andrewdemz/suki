@@ -8,7 +8,7 @@ use std::io::Cursor;
 use suki_shared::catalog::{CreateProductDto, MAX_PHOTO_BYTES, UpdatePriceDto};
 
 const PREFIX: &str = "/images/vendor/";
-static UPLOADS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+pub(crate) static UPLOADS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 fn storage_error(error: std::io::Error) -> ApiError {
     tracing::error!(%error, "Vendor image storage failed");
@@ -211,7 +211,7 @@ async fn mutate(s: App, u: User, pid: Option<i64>, mut multipart: Multipart) -> 
     }
 }
 
-async fn sanitize(
+pub(crate) async fn sanitize(
     bytes: Vec<u8>,
     upload: tokio::sync::SemaphorePermit<'static>,
 ) -> Result<Vec<u8>> {
