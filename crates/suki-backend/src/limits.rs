@@ -78,7 +78,9 @@ pub async fn enforce(State(s): State<App>, mut req: Request, next: Next) -> Resp
         && matches!(method, Method::POST | Method::PUT | Method::PATCH))
         || (path == "/api/vendor/goods" && method == Method::POST)
         || (path == "/api/customer/product-requests" && method == Method::POST)
-        || (path.starts_with("/api/orders/") && path.ends_with("/evidence") && method == Method::POST);
+        || (path.starts_with("/api/orders/")
+            && path.ends_with("/evidence")
+            && method == Method::POST);
     let rider_path = path.starts_with("/api/rider/")
         || (path.starts_with("/api/orders/")
             && path.ends_with("/location")
