@@ -1,7 +1,8 @@
 use crate::{Api, Page, State};
 use dioxus::prelude::*;
 use suki_shared::{
-    catalog::{BasketLine, CatalogFilter, Product, MAX_PHOTO_BYTES},
+    catalog::MAX_PHOTO_BYTES,
+    catalog::{BasketLine, CatalogFilter, Product},
     pricing::{MAX_QUANTITY_MILLI, peso},
 };
 
