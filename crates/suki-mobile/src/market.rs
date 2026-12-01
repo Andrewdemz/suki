@@ -1,9 +1,8 @@
 use crate::{Api, Page, State};
 use dioxus::prelude::*;
 use suki_shared::{
-    catalog::{BasketLine, CatalogFilter, Product},
+    catalog::{BasketLine, CatalogFilter, Product, MAX_PHOTO_BYTES},
     pricing::{MAX_QUANTITY_MILLI, peso},
-    catalog::MAX_PHOTO_BYTES,
 };
 
 #[component]
@@ -142,7 +141,11 @@ fn CustomerProductRequest() -> Element {
                     let mut uploads = Vec::with_capacity(selected.len());
                     for file in selected {
                         match file.read_bytes().await {
-                            Ok(bytes) if !bytes.is_empty() && bytes.len() <= MAX_PHOTO_BYTES => uploads.push(bytes.to_vec()),
+                            Ok(bytes)
+                                if !bytes.is_empty() && bytes.len() <= MAX_PHOTO_BYTES =>
+                            {
+                                uploads.push(bytes.to_vec());
+                            }
                             _ => {
                                 message.set("A photo could not be read or exceeds 5 MiB.".into());
                                 busy.set(false);
