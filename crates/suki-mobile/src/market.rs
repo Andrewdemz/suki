@@ -1,5 +1,5 @@
 use crate::{Api, Page, State};
-use dioxus::prelude::*;
+use dioxus::{html::FileData, prelude::*};
 use suki_shared::{
     catalog::MAX_PHOTO_BYTES,
     catalog::{BasketLine, CatalogFilter, Product},
