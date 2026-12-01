@@ -2,6 +2,21 @@ use crate::*;
 use crate::{auth::User, orders};
 use axum::extract::{Path, State};
 use suki_shared::payments::CashCollection;
+pub async fn for_order(
+    State(s): State<App>,
+    u: User,
+    Path(oid): Path<String>,
+) -> Result<Json<Vec<Payment>>> {
+    u.require(&["admin", "courier"])?;
+    orders::access(&s, &u, &oid).await?;
+    let payments = sqlx::query_as(
+        "SELECT * FROM payments WHERE order_id=? AND status='under_verification' ORDER BY created_at",
+    )
+    .bind(&oid)
+    .fetch_all(&s.db)
+    .await?;
+    Ok(Json(payments))
+}
 pub use suki_shared::payments::{Evidence, EvidenceResult, Payment, RefundReference, Verification};
 pub async fn received(tx: &mut sqlx::Transaction<'_, sqlx::MySql>, oid: &str) -> Result<i64> {
     Ok(sqlx::query_scalar("SELECT CAST(COALESCE(SUM(received_amount_centavos),0) AS SIGNED) FROM payments WHERE order_id=? AND status='paid'").bind(oid).fetch_one(&mut **tx).await?)
