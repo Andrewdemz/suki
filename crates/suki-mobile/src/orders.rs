@@ -340,8 +340,12 @@ fn OrderEvidenceUpload(order_id: String) -> Element {
                 let order_id = order_id.clone();
                 spawn(async move {
                     let result = match selected.read_bytes().await {
-                        Ok(bytes) if !bytes.is_empty() && bytes.len() <= suki_shared::catalog::MAX_PHOTO_BYTES =>
-                            api.upload_order_evidence(&order_id, caption, bytes.to_vec()).await,
+                        Ok(bytes)
+                            if !bytes.is_empty()
+                                && bytes.len() <= suki_shared::catalog::MAX_PHOTO_BYTES =>
+                        {
+                            api.upload_order_evidence(&order_id, caption, bytes.to_vec()).await
+                        }
                         Ok(_) => {
                             message.set("Photo must be no larger than 5 MiB.".into());
                             busy.set(false);
