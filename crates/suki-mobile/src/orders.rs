@@ -329,8 +329,8 @@ fn OrderEvidenceUpload(order_id: String) -> Element {
                     message.set("Select a photo first.".into());
                     return;
                 };
-                let caption = caption().trim().to_owned();
-                if caption.len() > 500 {
+                let caption_text = caption().trim().to_owned();
+                if caption_text.len() > 500 {
                     message.set("Description must be no longer than 500 characters.".into());
                     return;
                 }
@@ -344,7 +344,7 @@ fn OrderEvidenceUpload(order_id: String) -> Element {
                             if !bytes.is_empty()
                                 && bytes.len() <= suki_shared::catalog::MAX_PHOTO_BYTES =>
                         {
-                            api.upload_order_evidence(&order_id, caption, bytes.to_vec()).await
+                            api.upload_order_evidence(&order_id, caption_text, bytes.to_vec()).await
                         }
                         Ok(_) => {
                             message.set("Photo must be no larger than 5 MiB.".into());
