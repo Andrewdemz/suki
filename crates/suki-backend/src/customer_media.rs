@@ -1,7 +1,7 @@
 use crate::{auth::User, media, orders, *};
 use axum::{
     extract::{Multipart, Path, State},
-    http::{header, StatusCode},
+    http::{StatusCode, header},
 };
 use serde::Serialize;
 
@@ -33,8 +33,7 @@ fn upload_busy() -> ApiError {
 }
 
 fn private_storage(s: &App) -> Result<&storage::R2> {
-    s.r2
-        .as_ref()
+    s.r2.as_ref()
         .filter(|r2| r2.has_private_bucket())
         .ok_or(ApiError(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -88,8 +87,7 @@ pub async fn create_product_request(
     if photos.is_empty() {
         return Err(ApiError::bad("Attach at least one reference photo"));
     }
-    let description =
-        description.ok_or(ApiError::bad("A product description is required"))?;
+    let description = description.ok_or(ApiError::bad("A product description is required"))?;
     let request_id = id();
     let created_at = now();
     let mut objects = Vec::with_capacity(photos.len());
@@ -174,9 +172,7 @@ pub async fn list_product_requests(
             created_at,
             photos: ids
                 .into_iter()
-                .map(|photo| {
-                    format!("/api/customer/product-requests/{request_id}/photos/{photo}")
-                })
+                .map(|photo| format!("/api/customer/product-requests/{request_id}/photos/{photo}"))
                 .collect(),
         });
     }
@@ -205,10 +201,7 @@ pub async fn product_request_photo(
     .bind(&request_id)
     .fetch_optional(&s.db)
     .await?
-    .ok_or(ApiError(
-        StatusCode::NOT_FOUND,
-        "Photo not found".into(),
-    ))?;
+    .ok_or(ApiError(StatusCode::NOT_FOUND, "Photo not found".into()))?;
     let bytes = private_storage(&s)?.get_private(&key).await?;
     Ok(([(header::CONTENT_TYPE, "image/jpeg")], bytes))
 }
@@ -256,11 +249,10 @@ pub async fn upload_order_evidence(
         .bind(&order_id)
         .fetch_one(&mut *tx)
         .await?;
-    let existing: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM order_evidence WHERE order_id=?")
-            .bind(&order_id)
-            .fetch_one(&mut *tx)
-            .await?;
+    let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM order_evidence WHERE order_id=?")
+        .bind(&order_id)
+        .fetch_one(&mut *tx)
+        .await?;
     if existing >= MAX_ORDER_EVIDENCE {
         return Err(ApiError::bad(
             "This order already has the maximum of five evidence photos",
