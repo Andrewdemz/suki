@@ -69,7 +69,8 @@ pub async fn create_product_request(
         .await
         .map_err(|e| ApiError(e.status(), "Invalid multipart upload".into()))?
     {
-        match field.name() {
+        let field_name = field.name().map(str::to_owned);
+        match field_name.as_deref() {
             Some("description") if description.is_none() => {
                 let value = field
                     .text()
@@ -231,7 +232,8 @@ pub async fn upload_order_evidence(
         .await
         .map_err(|e| ApiError(e.status(), "Invalid multipart upload".into()))?
     {
-        match field.name() {
+        let field_name = field.name().map(str::to_owned);
+        match field_name.as_deref() {
             Some("caption") if caption.is_empty() => {
                 let value = field
                     .text()
