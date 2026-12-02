@@ -27,9 +27,9 @@ jobs:
           {
             echo "## Suki CI failure"
             echo
-            echo "- Workflow: `$RUN_NAME`"
-            echo "- Commit: `$HEAD_SHA`"
-            echo "- Run: $RUN_URL"
+            printf '%s\n' "- Workflow: `$RUN_NAME`"
+            printf '%s\n' "- Commit: `$HEAD_SHA`"
+            printf '%s\n' "- Run: $RUN_URL"
             echo
             echo "No source changes or deployment were attempted automatically."
             echo "Inspect the failed job logs, fix the root cause on a pull-request branch, and rerun the failed jobs."
