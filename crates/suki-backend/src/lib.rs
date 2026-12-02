@@ -266,7 +266,10 @@ pub fn router(s: App) -> Router {
             "/api/orders/{id}/substitutions/{substitution}",
             post(orders::decide_substitution),
         )
-        .route("/api/orders/{id}/payments", post(payments::submit))
+        .route(
+            "/api/orders/{id}/payments",
+            get(payments::for_order).post(payments::submit),
+        )
         .route("/api/payments/{id}/verify", post(payments::verify))
         .route("/api/refunds/{id}/process", post(payments::refund))
         .route(

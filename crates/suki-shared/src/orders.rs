@@ -125,7 +125,7 @@ pub struct OrderDetail {
     #[serde(default)]
     pub snapshot: Option<crate::snapshots::OrderSnapshot>,
     pub items: Vec<Item>,
-    pub payments: Vec<crate::payments::Payment>,
+    pub payments: Vec<crate::payments::PaymentSummary>,
     pub refunds: Vec<Refund>,
     pub adjustments: Vec<Adjustment>,
     pub substitutions: Vec<SubstitutionRecord>,
