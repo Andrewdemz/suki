@@ -18,6 +18,14 @@ The Android APK workflow builds a release APK and uploads it as an **unsigned** 
 
 Pushing a `v*` tag runs the required Rust workflow and publishes the backend image to GHCR with BuildKit provenance and an SBOM. The security workflow should be green for the same commit before a release tag is created. SBOM/provenance are metadata, not a substitute for vulnerability scanning.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:683d61c5f7f551fca9a07af58dedb74f137f455937a42d3945e2a9674e963527 -->
+
+The backend image runs as UID/GID 65532. Mounted files must be readable by that user, and the configured bind port must be unprivileged (1024 or higher).
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## Deployment and verification
 
 The repository currently documents the API's operational requirements but does not define a deployment host, deployment credentials, a compose/manifest file, or a target environment. Therefore this repository does not perform an automatic production deployment. Do not add a guessed SSH/Docker deployment command: it could stop the wrong service or deploy without the required database, integrity, encryption, session and Maps secrets.

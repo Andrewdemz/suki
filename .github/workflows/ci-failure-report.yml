@@ -27,8 +27,8 @@ jobs:
           {
             echo "## Suki CI failure"
             echo
-            printf '%s\n' "- Workflow: `$RUN_NAME`"
-            printf '%s\n' "- Commit: `$HEAD_SHA`"
+            printf -- "- Workflow: \`%s\`\n" "$RUN_NAME"
+            printf -- "- Commit: \`%s\`\n" "$HEAD_SHA"
             printf '%s\n' "- Run: $RUN_URL"
             echo
             echo "No source changes or deployment were attempted automatically."

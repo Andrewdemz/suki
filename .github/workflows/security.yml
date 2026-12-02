@@ -25,14 +25,15 @@ jobs:
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked
       - name: Audit locked dependencies
-        run: cargo audit --locked
+        run: cargo audit
 
   filesystem:
     name: Repository and Dockerfile scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Scan repository configuration and dependencies
+      - name: Check repository for high and critical findings
+        id: filesystem-gate
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
@@ -40,6 +41,15 @@ jobs:
           scanners: vuln,misconfig,secret
           severity: HIGH,CRITICAL
           exit-code: '1'
+      - name: Generate repository scan report
+        if: ${{ !cancelled() && (steps.filesystem-gate.outcome == 'success' || steps.filesystem-gate.outcome == 'failure') }}
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: '0'
           format: sarif
           output: trivy-fs.sarif
       - name: Upload filesystem scan results
