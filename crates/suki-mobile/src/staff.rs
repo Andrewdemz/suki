@@ -313,7 +313,7 @@ fn StaffPayments(order_id: String, onsaved: EventHandler<()>) -> Element {
         match &*payments.read() {
             Some(Ok(rows)) => rsx! {
                 for payment in rows.iter() {
-                    VerifyPayment { key: "{payment.id}", payment: payment.clone(), onsaved: onsaved.clone() }
+                    VerifyPayment { key: "{payment.id}", payment: payment.clone(), onsaved }
                 }
                 if rows.is_empty() {
                     p { "No payments are waiting for verification." }
